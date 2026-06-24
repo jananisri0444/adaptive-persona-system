@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Adaptive Persona System</title>
+<style>
+  /* ── reset & base ─────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:       #0f0f11;
+    --surface:  #18181c;
+    --surface2: #222228;
+    --border:   rgba(255,255,255,0.08);
+    --border2:  rgba(255,255,255,0.14);
+    --text:     #e8e8ec;
+    --muted:    #888894;
+    --accent:   #7c6af7;
+    --accent2:  #a599ff;
+    --green:    #3ecf8e;
+    --red:      #f87171;
+    --amber:    #fbbf24;
+    --pink:     #e879a0;
+    --blue:     #60a5fa;
+    --radius:   10px;
+    --radius-lg:16px;
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── layout ───────────────────────────────────────────────────── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    background: rgba(15,15,17,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; color: #fff;
+    flex-shrink: 0;
+  }
+  .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
+  .logo-sub  { font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .header-status {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+  .status-dot.ok  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.err { background: var(--red); }
+
+  main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ── tabs ─────────────────────────────────────────────────────── */
+  .tabs {
+    display: flex; gap: 2px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  .tab {
+    padding: 10px 18px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    display: flex; align-items: center; gap: 7px;
+    font-family: inherit;
+  }
+  .tab svg { width: 15px; height: 15px; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── cards & surfaces ─────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .card-sm {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.9rem 1.1rem;
+  }
+
+  /* ── inputs ───────────────────────────────────────────────────── */
+  .input-row {
+    display: flex; gap: 8px; margin-bottom: 1rem;
+  }
+  input[type="text"], input[type="search"] {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, input[type="search"]:focus {
+    border-color: var(--accent);
+  }
+  button.btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  button.btn:hover { opacity: 0.85; }
+  button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.btn-ghost {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border2);
+  }
+  button.btn-ghost:hover { border-color: var(--border2); background: var(--surface); }
+
+  /* ── example pills ────────────────────────────────────────────── */
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+  .pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .pill:hover { color: var(--text); border-color: var(--border2); }
+
+  /* ── intent result ────────────────────────────────────────────── */
+  .intent-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .badge {
+    padding: 4px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.3px;
+  }
+  .badge-reminder  { background: rgba(96,165,250,0.15);  color: #93c5fd; }
+  .badge-emotional { background: rgba(232,121,160,0.15); color: #f9a8d4; }
+  .badge-action    { background: rgba(62,207,142,0.15);  color: #6ee7b7; }
+  .badge-smalltalk { background: rgba(124,106,247,0.15); color: #a78bfa; }
+  .badge-unknown   { background: rgba(136,136,148,0.18); color: #a1a1ae; }
+
+  .conf-big { font-size: 28px; font-weight: 600; }
+  .latency  { font-size: 12px; color: var(--muted); }
+
+  .score-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 48px;
+    align-items: center;
+    gap: 10px;
+    margin: 5px 0;
+  }
+  .score-label { font-size: 12px; color: var(--muted); }
+  .bar-track { background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+  .score-pct { font-size: 12px; color: var(--muted); text-align: right; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── RAG result ───────────────────────────────────────────────── */
+  .chunk {
+    border-left: 3px solid;
+    padding: 10px 14px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin: 8px 0;
+    font-size: 13px;
+  }
+  .chunk-pos { border-color: var(--green);  background: rgba(62,207,142,0.06); }
+  .chunk-neg { border-color: var(--red);    background: rgba(248,113,113,0.06); }
+  .chunk-neu { border-color: var(--muted);  background: rgba(136,136,148,0.06); }
+
+  .chunk-meta {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .chunk-tag {
+    font-size: 11px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .warn-banner {
+    background: rgba(251,191,36,0.1);
+    border: 1px solid rgba(251,191,36,0.25);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #fcd34d;
+    margin-top: 12px;
+  }
+  .warn-banner strong { display: block; margin-bottom: 4px; }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+    margin: 14px 0 6px;
+  }
+
+  /* ── timeline ─────────────────────────────────────────────────── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+  }
+  .stat-val { font-size: 22px; font-weight: 600; line-height: 1.2; }
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .tl-controls {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .tl-controls label { font-size: 12px; color: var(--muted); }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+    flex: 1;
+    min-width: 140px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  .day-val { font-size: 13px; font-family: 'JetBrains Mono', monospace; min-width: 70px; }
+
+  .tl-list { display: flex; flex-direction: column; gap: 0; }
+  .tl-row {
+    display: grid;
+    grid-template-columns: 10px 68px auto 80px 80px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .tl-row:last-child { border-bottom: none; }
+  .drift-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .tl-day { color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .tl-persona {
+    background: var(--surface2);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+  }
+  .tl-mood { font-size: 11px; }
+  .tl-score { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .tl-trigger { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .toggle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; }
+  .toggle-label { font-size: 12px; color: var(--muted); }
+  input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+
+  /* ── score bars in timeline ───────────────────────────────────── */
+  .dist-row {
+    display: grid;
+    grid-template-columns: 210px 1fr 52px;
+    align-items: center;
+    gap: 10px;
+    margin: 5px 0;
+    font-size: 12px;
+  }
+  .dist-lbl { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── loading / error states ───────────────────────────────────── */
+  .loading {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 13px; padding: 1rem 0;
+  }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    background: rgba(248,113,113,0.08);
+    border: 1px solid rgba(248,113,113,0.25);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #fca5a5;
+  }
+
+  /* ── misc ─────────────────────────────────────────────────────── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+  .muted { color: var(--muted); }
+  .mono  { font-family: 'JetBrains Mono', monospace; }
+  .page-desc { color: var(--muted); font-size: 13px; margin-bottom: 1.25rem; line-height: 1.7; }
+
+  @media (max-width: 620px) {
+    .tl-row { grid-template-columns: 10px 60px auto 1fr; }
+    .tl-mood, .tl-score { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">AP</div>
+  <span class="logo-text">Adaptive Persona System</span>
+  <span class="logo-sub">— demo</span>
+  <div class="header-status">
+    <span class="status-dot" id="status-dot"></span>
+    <span id="status-text">connecting…</span>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('intent', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Intent classifier
+    </button>
+    <button class="tab" onclick="switchTab('rag', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+      RAG conflict resolver
+    </button>
+    <button class="tab" onclick="switchTab('timeline', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Persona timeline
+    </button>
+  </div>
+
+  <!-- ══ INTENT CLASSIFIER ══════════════════════════════════════════ -->
+  <div id="panel-intent" class="panel active">
+    <p class="page-desc">
+      Classifies any message into one of five intents using the TF-IDF + logistic regression model
+      trained in <code>intent_classifier.py</code>. The model runs fully offline — no LLM call.
+    </p>
+
+    <div class="examples" id="intent-examples"></div>
+
+    <div class="input-row">
+      <input type="text" id="intent-input" placeholder="Type any message…"
+             oninput="onIntentInput()" onkeydown="if(event.key==='Enter')doClassify()" />
+      <button class="btn" id="classify-btn" onclick="doClassify()">Classify</button>
+    </div>
+
+    <div id="intent-result"></div>
+  </div>
+
+  <!-- ══ RAG CONFLICT RESOLVER ══════════════════════════════════════ -->
+  <div id="panel-rag" class="panel">
+    <p class="page-desc">
+      Queries the mock conversation state from <code>rag_conflict_resolver.py</code> using the
+      "sister scenario" — ten conversation chunks with contradictory sentiment across time.
+      Chunks are scored by keyword similarity, recency decay, and emotional weight.
+    </p>
+
+    <div class="examples" id="rag-examples"></div>
+
+    <div class="input-row">
+      <input type="text" id="rag-input" placeholder="Ask about the conversation history…"
+             onkeydown="if(event.key==='Enter')doRAG()" />
+      <button class="btn" id="rag-btn" onclick="doRAG()">Search</button>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Scoring weights</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;">
+        <div>
+          <label style="font-size:12px; color:var(--muted);">Similarity <span id="sim-val">40%</span></label>
+          <input type="range" min="10" max="80" value="40" step="5" id="sim-w" oninput="document.getElementById('sim-val').textContent=this.value+'%'" style="width:100%; margin-top:6px;" />
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--muted);">Recency <span id="rec-val">35%</span></label>
+          <input type="range" min="10" max="80" value="35" step="5" id="rec-w" oninput="document.getElementById('rec-val').textContent=this.value+'%'" style="width:100%; margin-top:6px;" />
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--muted);">Emotion <span id="emo-val">25%</span></label>
+          <input type="range" min="10" max="80" value="25" step="5" id="emo-w" oninput="document.getElementById('emo-val').textContent=this.value+'%'" style="width:100%; margin-top:6px;" />
+        </div>
+      </div>
+    </div>
+
+    <div id="rag-result"></div>
+  </div>
+
+  <!-- ══ PERSONA TIMELINE ══════════════════════════════════════════ -->
+  <div id="panel-timeline" class="panel">
+    <p class="page-desc">
+      Browse the 11,001-day persona timeline produced by <code>adaptive_persona_engine.py</code>
+      and stored in <code>persona_timeline.json</code>. Drift events (◉) mark days where mood,
+      energy, or tone shifted significantly.
+    </p>
+
+    <div class="stat-grid" id="tl-stats">
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">Days tracked</div></div>
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">Drift events</div></div>
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">Drift rate</div></div>
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">Sentiment trend</div></div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+      <div class="card">
+        <p class="section-title">Persona distribution</p>
+        <div id="persona-dist"></div>
+      </div>
+      <div class="card">
+        <p class="section-title">Drift type breakdown</p>
+        <div id="drift-dist"></div>
+      </div>
+    </div>
+
+    <div class="tl-controls">
+      <label for="day-slider">Day range</label>
+      <input type="range" id="day-slider" min="0" max="11000" value="0" step="100"
+             oninput="onDaySlide(+this.value)" />
+      <span class="day-val" id="day-val-display">Day 0</span>
+      <div class="toggle-row" style="margin:0;">
+        <input type="checkbox" id="drift-only" onchange="loadTimeline(currentDayMin)" />
+        <label class="toggle-label" for="drift-only">Drift events only</label>
+      </div>
+      <button class="btn btn-ghost" onclick="loadTimeline(currentDayMin)" style="padding:7px 13px; font-size:12px;">Refresh</button>
+    </div>
+
+    <div id="tl-list"></div>
+  </div>
+</main>
+
+<script>
+const API = '';   // same origin — change to 'http://localhost:8000' for local dev
+
+// ── health check ────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API}/healthz`);
+    const d = await r.json();
+    const dot  = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    if (d.status === 'ok') {
+      dot.className = 'status-dot ok';
+      text.textContent = 'API connected';
+    } else {
+      dot.className = 'status-dot err';
+      text.textContent = 'API error';
+    }
+  } catch {
+    const dot  = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    dot.className = 'status-dot err';
+    text.textContent = 'Cannot reach API';
+  }
+}
+
+// ── tabs ─────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── intent examples ───────────────────────────────────────────────
+const INTENT_EXAMPLES = [
+  'remind me at 5pm',
+  "I'm feeling really anxious",
+  'book a flight to New York',
+  'haha what is up?',
+  'asdfghjkl',
+  'I feel like giving up',
+  'deploy the hotfix to production',
+  "don't let me forget my dentist appointment",
+];
+const INTENT_COLORS = {
+  reminder:          '#60a5fa',
+  'emotional-support':'#e879a0',
+  'action-item':     '#3ecf8e',
+  'small-talk':      '#a78bfa',
+  unknown:           '#6b7280',
+};
+const BADGE_CLASS = {
+  reminder:          'badge-reminder',
+  'emotional-support':'badge-emotional',
+  'action-item':     'badge-action',
+  'small-talk':      'badge-smalltalk',
+  unknown:           'badge-unknown',
+};
+
+function buildExamples(containerId, items, cb) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = items.map(t =>
+    `<span class="pill" onclick="(${cb})('${t.replace(/'/g,"\\'")}')">` + t + `</span>`
+  ).join('');
+}
+
+let classifyTimer = null;
+function onIntentInput() {
+  clearTimeout(classifyTimer);
+  classifyTimer = setTimeout(() => doClassify(), 350);
+}
+
+async function doClassify() {
+  const text = document.getElementById('intent-input').value.trim();
+  if (!text) { document.getElementById('intent-result').innerHTML = ''; return; }
+
+  const btn = document.getElementById('classify-btn');
+  btn.disabled = true;
+  document.getElementById('intent-result').innerHTML =
+    `<div class="loading"><div class="spinner"></div>Classifying…</div>`;
+
+  try {
+    const res  = await fetch(`${API}/api/classify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Server error');
+    renderIntentResult(data);
+  } catch (err) {
+    document.getElementById('intent-result').innerHTML =
+      `<div class="error-box">Error: ${err.message}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderIntentResult(d) {
+  const color = INTENT_COLORS[d.label] || '#6b7280';
+  const bc    = BADGE_CLASS[d.label]   || 'badge-unknown';
+  const scores = Object.entries(d.all_scores).sort((a,b) => b[1]-a[1]);
+
+  let html = `<div class="card">
+    <div class="intent-label">
+      <span class="badge ${bc}">${d.label}</span>
+      <span class="conf-big">${(d.confidence*100).toFixed(0)}%</span>
+      <span class="latency">${d.latency_ms.toFixed(1)} ms</span>
+    </div>
+    <hr class="divider" />`;
+
+  for (const [name, val] of scores) {
+    const c = INTENT_COLORS[name] || '#6b7280';
+    html += `<div class="score-row">
+      <span class="score-label">${name}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(val*100).toFixed(1)}%; background:${c};"></div></div>
+      <span class="score-pct">${(val*100).toFixed(1)}%</span>
+    </div>`;
+  }
+  html += `</div>`;
+  document.getElementById('intent-result').innerHTML = html;
+}
+
+// ── RAG examples ──────────────────────────────────────────────────
+const RAG_EXAMPLES = [
+  'Did I mention anything about my sister?',
+  'What did I say about fights or arguments?',
+  'Did I mention being worried about someone?',
+  'Did I talk about happy moments with family?',
+];
+
+async function doRAG() {
+  const query = document.getElementById('rag-input').value.trim();
+  if (!query) return;
+
+  const btn = document.getElementById('rag-btn');
+  btn.disabled = true;
+  document.getElementById('rag-result').innerHTML =
+    `<div class="loading"><div class="spinner"></div>Searching conversation history…</div>`;
+
+  const simW = +document.getElementById('sim-w').value / 100;
+  const recW = +document.getElementById('rec-w').value / 100;
+  const emoW = +document.getElementById('emo-w').value / 100;
+
+  try {
+    const res  = await fetch(`${API}/api/rag`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query,
+        top_n: 5,
+        similarity_weight: simW,
+        recency_weight: recW,
+        emotion_weight: emoW,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Server error');
+    renderRAGResult(data);
+  } catch (err) {
+    document.getElementById('rag-result').innerHTML =
+      `<div class="error-box">Error: ${err.message}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function chunkClass(sent) {
+  if (sent > 0.1)  return 'chunk-pos';
+  if (sent < -0.1) return 'chunk-neg';
+  return 'chunk-neu';
+}
+function sentLabel(sent) {
+  if (sent > 0.1)  return '↑ positive';
+  if (sent < -0.1) return '↓ negative';
+  return '→ neutral';
+}
+function sentColor(sent) {
+  if (sent > 0.1)  return 'var(--green)';
+  if (sent < -0.1) return 'var(--red)';
+  return 'var(--muted)';
+}
+
+function renderRAGResult(data) {
+  const { ranked_chunks, contradictions, metadata } = data;
+  let html = '';
+
+  if (!ranked_chunks.length) {
+    html = `<div class="card-sm muted">No relevant chunks found for this query.</div>`;
+  } else {
+    html += `<div class="card">
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+        Found <strong style="color:var(--text);">${metadata.matching_chunks_found}</strong>
+        relevant chunk${metadata.matching_chunks_found !== 1 ? 's' : ''}
+        across ${metadata.total_chunks_searched} topic segments
+        · ${metadata.contradictions_detected} contradiction${metadata.contradictions_detected !== 1 ? 's' : ''}
+      </p>`;
+
+    const pos = ranked_chunks.filter(c => c.sentiment >  0.1);
+    const neg = ranked_chunks.filter(c => c.sentiment < -0.1);
+    const neu = ranked_chunks.filter(c => c.sentiment >= -0.1 && c.sentiment <= 0.1);
+
+    function renderChunks(chunks) {
+      return chunks.map(c => `
+        <div class="chunk ${chunkClass(c.sentiment)}">
+          <div style="font-size:13px; line-height:1.6;">${c.text}</div>
+          <div class="chunk-meta">
+            <span class="chunk-tag">topic ${c.chunk_id}</span>
+            <span class="chunk-tag">msgs ${c.start_msg}–${c.end_msg}</span>
+            <span class="chunk-tag" style="color:${sentColor(c.sentiment)}">${sentLabel(c.sentiment)}</span>
+            <span class="chunk-tag">score ${c.composite_score.toFixed(3)}</span>
+            <span class="chunk-tag">recency ${c.recency_score.toFixed(2)}</span>
+            <span class="chunk-tag">emotion ${c.emotion_score.toFixed(2)}</span>
+          </div>
+        </div>`).join('');
+    }
+
+    if (pos.length) { html += `<p class="section-title">Positive / warm mentions</p>` + renderChunks(pos); }
+    if (neg.length) { html += `<p class="section-title">Difficult / negative mentions</p>` + renderChunks(neg); }
+    if (neu.length) { html += `<p class="section-title">Neutral mentions</p>` + renderChunks(neu); }
+
+    if (contradictions.length) {
+      html += `<div class="warn-banner">
+        <strong>⚠ ${contradictions.length} contradiction${contradictions.length !== 1 ? 's' : ''} detected</strong>
+        ${contradictions.map(c => `<div style="margin-top:4px; font-size:12px;">${c.detail}</div>`).join('')}
+        <div style="margin-top:8px; font-size:12px; opacity:.8;">
+          → Most recent chunk (highest recency score) is treated as current state.
+        </div>
+      </div>`;
+    }
+
+    html += `</div>`;
+  }
+
+  document.getElementById('rag-result').innerHTML = html;
+}
+
+// ── timeline ──────────────────────────────────────────────────────
+let currentDayMin = 0;
+
+async function loadTimelineStats() {
+  try {
+    const res  = await fetch(`${API}/api/timeline/stats`);
+    const data = await res.json();
+    renderTimelineStats(data);
+  } catch (err) {
+    document.getElementById('tl-stats').innerHTML =
+      `<div class="error-box">Could not load stats: ${err.message}</div>`;
+  }
+}
+
+function renderTimelineStats(s) {
+  const dir = s.sentiment_trend.overall_direction;
+  const dirColor = dir === 'improving' ? 'var(--green)' : dir === 'declining' ? 'var(--red)' : 'var(--muted)';
+  document.getElementById('tl-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${s.total_days.toLocaleString()}</div><div class="stat-lbl">Days tracked</div></div>
+    <div class="stat-card"><div class="stat-val">${s.total_drift_events.toLocaleString()}</div><div class="stat-lbl">Drift events</div></div>
+    <div class="stat-card"><div class="stat-val">${s.drift_rate_pct}%</div><div class="stat-lbl">Drift rate</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:${dirColor}; font-size:16px;">${dir}</div><div class="stat-lbl">Sentiment trend</div></div>
+  `;
+
+  const maxPersona = Math.max(...Object.values(s.persona_distribution));
+  const PCOLS = ['#7c6af7','#8b7cf8','#9a8df9','#a99efa','#b8affc','#c7c0fd','#d6d1fe'];
+  document.getElementById('persona-dist').innerHTML =
+    Object.entries(s.persona_distribution).slice(0, 7).map(([k,v], i) => `
+      <div class="dist-row">
+        <span class="dist-lbl">${k}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(v/maxPersona*100).toFixed(1)}%; background:${PCOLS[i]};"></div></div>
+        <span class="score-pct">${v.toLocaleString()}</span>
+      </div>`).join('');
+
+  const DCOLS = { 'tone shift': '#7c6af7', 'energy shift': '#60a5fa', 'mood shift': '#e879a0' };
+  const maxDrift = Math.max(...Object.values(s.drift_type_breakdown));
+  document.getElementById('drift-dist').innerHTML =
+    Object.entries(s.drift_type_breakdown).map(([k,v]) => `
+      <div class="dist-row">
+        <span class="dist-lbl">${k}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(v/maxDrift*100).toFixed(1)}%; background:${DCOLS[k]||'#7c6af7'};"></div></div>
+        <span class="score-pct">${v.toLocaleString()}</span>
+      </div>`).join('');
+}
+
+function onDaySlide(val) {
+  currentDayMin = val;
+  document.getElementById('day-val-display').textContent = `Day ${val.toLocaleString()}`;
+  loadTimeline(val);
+}
+
+async function loadTimeline(dayMin = 0) {
+  const driftOnly = document.getElementById('drift-only').checked;
+  const params = new URLSearchParams({
+    page: 1,
+    page_size: 30,
+    day_min: dayMin,
+    day_max: dayMin + 1000,
+    ...(driftOnly ? { drift_only: true } : {}),
+  });
+  document.getElementById('tl-list').innerHTML =
+    `<div class="loading"><div class="spinner"></div>Loading entries…</div>`;
+  try {
+    const res  = await fetch(`${API}/api/timeline?${params}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Server error');
+    renderTimeline(data);
+  } catch (err) {
+    document.getElementById('tl-list').innerHTML =
+      `<div class="error-box">Error: ${err.message}</div>`;
+  }
+}
+
+function moodColor(mood) {
+  if (mood === 'positive') return 'var(--green)';
+  if (mood === 'negative') return 'var(--red)';
+  return 'var(--muted)';
+}
+
+function renderTimeline(data) {
+  const { entries, total } = data;
+  if (!entries.length) {
+    document.getElementById('tl-list').innerHTML =
+      `<div class="card-sm muted">No entries in this range.</div>`;
+    return;
+  }
+
+  let html = `<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+    Showing ${entries.length} of ${total} entries in range
+  </div><div class="tl-list">`;
+
+  for (const e of entries) {
+    const dot  = e.is_drift_point
+      ? `background:var(--red); box-shadow: 0 0 5px var(--red);`
+      : `background: var(--border2);`;
+    const trigger = e.triggers && e.triggers.length ? e.triggers[0] : '';
+    html += `<div class="tl-row">
+      <div class="drift-dot" style="${dot}" title="${e.is_drift_point ? '◉ drift event' : 'checkpoint'}"></div>
+      <span class="tl-day">Day ${e.day}</span>
+      <span class="tl-persona" title="${e.persona}">${e.persona}</span>
+      <span class="tl-mood" style="color:${moodColor(e.mood)}">${e.mood}</span>
+      <span class="tl-score">s=${e.sentiment_score.toFixed(2)}</span>
+      <span class="tl-trigger" title="${trigger}">${trigger}</span>
+    </div>`;
+  }
+  html += `</div>`;
+  document.getElementById('tl-list').innerHTML = html;
+}
+
+// ── init ──────────────────────────────────────────────────────────
+checkHealth();
+
+buildExamples('intent-examples', INTENT_EXAMPLES,
+  `function(t){ document.getElementById('intent-input').value=t; doClassify(); }`);
+buildExamples('rag-examples', RAG_EXAMPLES,
+  `function(t){ document.getElementById('rag-input').value=t; doRAG(); }`);
+
+// pre-fill and run defaults
+document.getElementById('intent-input').value = 'remind me at 5pm';
+document.getElementById('rag-input').value = 'Did I mention anything about my sister?';
+doClassify();
+loadTimelineStats().then(() => loadTimeline(0));
+</script>
+</body>
+</html>
